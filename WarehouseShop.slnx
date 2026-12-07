@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WarehouseShop.Domain/WarehouseShop.Domain.csproj" />
+    <Project Path="src/WarehouseShop.Application/WarehouseShop.Application.csproj" />
+    <Project Path="src/WarehouseShop.Infrastructure/WarehouseShop.Infrastructure.csproj" />
+    <Project Path="src/WarehouseShop.Api/WarehouseShop.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WarehouseShop.UnitTests/WarehouseShop.UnitTests.csproj" />
+    <Project Path="tests/WarehouseShop.IntegrationTests/WarehouseShop.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
