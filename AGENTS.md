@@ -13,8 +13,10 @@ WarehouseShop.Api             (Minimal APIs, OpenAPI, GlobalExceptionHandler -> 
 
 ## Non-Negotiable Architecture & Data Invariants
 
-1. **Cosmos document `id` and `partitionKey` must match container definition `"/partitionKey"` on every point read, upsert, and replace.**
-   *Why:* Mismatched partition keys (like the 2021 `"/name"` vs `item.Id` bug) fail at runtime on Azure Cosmos DB. See `WarehouseDocument` and `CosmosWarehouseRepository`.
+1. **The container is partitioned on `/id` (`CosmosWarehouseRepository.PartitionKeyPath`); every point read, upsert and replace uses `new PartitionKey(id)`, and the API never exposes partition keys.**
+   *Why:* The 2021 code partitioned on `"/name"` but read with the id, so every lookup missed. A warehouse is one small aggregate always accessed by id. If the existing container has another partition key, startup fails (the SDK throws) instead of running with broken reads.
+8. **Cosmos code must be tested against the real emulator, not only the in-memory fake.**
+   *Why:* The in-memory repository cannot reproduce partition keys, serializer output, ETags or query paging. `CosmosEmulatorTests` covers them; CI runs the emulator as a service with `COSMOS_TESTS_REQUIRED=true`, so the tests fail instead of skipping when it is missing.
 2. **Use continuation-token cursor pagination — never EF Core `CountAsync`/`Skip`/`Take` on Cosmos `IQueryable`.**
    *Why:* Cosmos DB does not support EF Core async LINQ operators and deep `OFFSET/LIMIT` scans waste RUs. See `ContinuationPage<T>` and `CosmosWarehouseRepository.GetPageAsync`.
 3. **Enforce ETag optimistic concurrency (`IfMatchEtag`) on every warehouse mutation.**
