@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>WarehouseShop.Domain</AssemblyName>
+    <RootNamespace>WarehouseShop.Domain</RootNamespace>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>WarehouseShop.Application</AssemblyName>
+    <RootNamespace>WarehouseShop.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WarehouseShop.Domain\WarehouseShop.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
