@@ -130,6 +130,30 @@ public sealed class CosmosWarehouseRepository(
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<BuyerPurchase>> GetPurchasesByBuyerAsync(
+        string buyerId,
+        CancellationToken cancellationToken = default)
+    {
+        // Cross-partition by nature: one buyer's purchases span warehouses. Fine at this size; at scale, project
+        // purchases into a container partitioned by buyerId (e.g. from the change feed) instead.
+        QueryDefinition query = new QueryDefinition(
+                "SELECT c.id AS warehouseId, c.name AS warehouseName, v AS vehicle " +
+                "FROM c JOIN v IN c.vehicles WHERE v.buyerId = @buyerId")
+            .WithParameter("@buyerId", buyerId);
+
+        var purchases = new List<BuyerPurchase>();
+        using FeedIterator<BuyerPurchaseDocument> iterator = _container.GetItemQueryIterator<BuyerPurchaseDocument>(query);
+        while (iterator.HasMoreResults)
+        {
+            foreach (BuyerPurchaseDocument row in await iterator.ReadNextAsync(cancellationToken).ConfigureAwait(false))
+            {
+                purchases.Add(new BuyerPurchase(row.WarehouseId, row.WarehouseName, row.Vehicle.ToDomain()));
+            }
+        }
+
+        return purchases;
+    }
+
     public async Task<bool> IsEmptyAsync(CancellationToken cancellationToken = default)
     {
         using FeedIterator<string> iterator = _container.GetItemQueryIterator<string>(

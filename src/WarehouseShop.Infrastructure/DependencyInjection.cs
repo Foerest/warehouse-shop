@@ -71,6 +71,7 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetWarehousesPageQuery, ContinuationPage<WarehouseSummaryDto>>, GetWarehousesPageHandler>();
         services.AddScoped<IQueryHandler<GetWarehouseByIdQuery, WarehouseDetailDto>, GetWarehouseByIdHandler>();
         services.AddScoped<ICommandHandler<BuyWarehouseVehiclesCommand, PurchaseReceiptDto>, BuyWarehouseVehiclesHandler>();
+        services.AddScoped<IQueryHandler<GetMyPurchasesQuery, IReadOnlyList<MyPurchaseDto>>, GetMyPurchasesHandler>();
 
         return services;
     }

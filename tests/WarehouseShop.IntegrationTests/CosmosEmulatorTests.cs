@@ -146,16 +146,36 @@ public sealed class CosmosEmulatorTests : IAsyncLifetime
         CosmosWarehouseRepository repository = await InitializeAsync(seed: true);
         Warehouse original = (await repository.GetByIdAsync("wh-krk-01", Ct))!;
 
-        original.BuyVehicles([101], DateTimeOffset.UtcNow);
+        original.BuyVehicles([101], "user-a", DateTimeOffset.UtcNow);
         Warehouse saved = await repository.ReplaceAsync(original, original.ETag, Ct);
 
         Assert.NotEqual(original.ETag, saved.ETag);
         Assert.True(saved.Vehicles.Single(v => v.Id == 101).IsSold);
 
         Warehouse stale = (await repository.GetByIdAsync("wh-krk-01", Ct))!;
-        stale.BuyVehicles([102], DateTimeOffset.UtcNow);
+        stale.BuyVehicles([102], "user-a", DateTimeOffset.UtcNow);
         await Assert.ThrowsAsync<ConcurrencyConflictException>(() => repository.ReplaceAsync(stale, original.ETag, Ct));
         Assert.False((await repository.GetByIdAsync("wh-krk-01", Ct))!.Vehicles.Single(v => v.Id == 102).IsSold);
+    }
+
+    [Fact]
+    public async Task GetPurchasesByBuyerAsync_finds_a_buyers_vehicles_across_warehouses()
+    {
+        CosmosWarehouseRepository repository = await InitializeAsync(seed: true);
+        foreach (string warehouseId in new[] { "wh-krk-01", "wh-waw-01" })
+        {
+            Warehouse warehouse = (await repository.GetByIdAsync(warehouseId, Ct))!;
+            int vehicleId = warehouse.Vehicles.First(v => v.Licensed && !v.IsSold).Id;
+            warehouse.BuyVehicles([vehicleId], "user-a", DateTimeOffset.UtcNow);
+            await repository.ReplaceAsync(warehouse, warehouse.ETag, Ct);
+        }
+
+        IReadOnlyList<BuyerPurchase> mine = await repository.GetPurchasesByBuyerAsync("user-a", Ct);
+        IReadOnlyList<BuyerPurchase> theirs = await repository.GetPurchasesByBuyerAsync("user-b", Ct);
+
+        Assert.Equal(["wh-krk-01", "wh-waw-01"], mine.Select(p => p.WarehouseId).Order(StringComparer.Ordinal));
+        Assert.All(mine, p => Assert.Equal("user-a", p.Vehicle.BuyerId));
+        Assert.Empty(theirs);
     }
 
     [Fact]
@@ -170,8 +190,9 @@ public sealed class CosmosEmulatorTests : IAsyncLifetime
             builder.UseSetting("CosmosDb:DatabaseName", _databaseName);
             builder.UseSetting("CosmosDb:ConnectionMode", "Gateway");
             builder.UseSetting("CosmosDb:LimitToEndpoint", "true");
+            builder.UseTestTokens();
         });
-        using HttpClient http = factory.CreateClient();
+        using HttpClient http = factory.CreateClientAs("alice");
 
         var list = await http.GetFromJsonAsync<ContinuationPage<WarehouseSummaryDto>>("/api/v1/warehouses?pageSize=10", Ct);
         Assert.Equal(SampleWarehouseSeed.CreateDefault().Count, list!.Items.Count);

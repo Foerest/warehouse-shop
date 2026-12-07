@@ -37,7 +37,7 @@ public sealed class InMemoryWarehouseRepositoryTests
         var repository = new InMemoryWarehouseRepository(SampleWarehouseSeed.CreateDefault());
         Warehouse loaded = (await repository.GetByIdAsync("wh-krk-01", TestContext.Current.CancellationToken))!;
 
-        loaded.BuyVehicles([101], new DateTimeOffset(2026, 3, 2, 12, 0, 0, TimeSpan.Zero));
+        loaded.BuyVehicles([101], "user-a", new DateTimeOffset(2026, 3, 2, 12, 0, 0, TimeSpan.Zero));
         Warehouse updated = await repository.ReplaceAsync(loaded, loaded.ETag, TestContext.Current.CancellationToken);
 
         Assert.NotEqual(loaded.ETag, updated.ETag);

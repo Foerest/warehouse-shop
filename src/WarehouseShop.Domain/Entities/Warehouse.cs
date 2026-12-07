@@ -55,9 +55,15 @@ public sealed class Warehouse
 
     public IReadOnlyList<Vehicle> BuyVehicles(
         IReadOnlyCollection<int> vehicleIds,
+        string buyerId,
         DateTimeOffset purchasedAtUtc)
     {
         ArgumentNullException.ThrowIfNull(vehicleIds);
+
+        if (string.IsNullOrWhiteSpace(buyerId))
+        {
+            throw new DomainValidationException("A buyer is required to purchase vehicles.");
+        }
 
         if (vehicleIds.Count == 0)
         {
@@ -86,7 +92,7 @@ public sealed class Warehouse
 
         foreach (Vehicle vehicle in targets)
         {
-            vehicle.MarkSold(purchasedAtUtc);
+            vehicle.MarkSold(buyerId, purchasedAtUtc);
             _domainEvents.Add(new VehiclePurchasedDomainEvent(
                 WarehouseId: Id,
                 WarehouseName: Name,
@@ -94,6 +100,7 @@ public sealed class Warehouse
                 Make: vehicle.Make,
                 Model: vehicle.Model,
                 Price: vehicle.Price,
+                BuyerId: buyerId,
                 OccurredAtUtc: purchasedAtUtc));
         }
 

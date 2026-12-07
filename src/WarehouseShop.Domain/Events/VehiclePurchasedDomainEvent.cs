@@ -7,4 +7,5 @@ public sealed record VehiclePurchasedDomainEvent(
     string Make,
     string Model,
     decimal Price,
+    string BuyerId,
     DateTimeOffset OccurredAtUtc) : IDomainEvent;

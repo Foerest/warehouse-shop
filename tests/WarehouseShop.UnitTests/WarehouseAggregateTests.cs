@@ -13,19 +13,32 @@ public sealed class WarehouseAggregateTests
     {
         Warehouse warehouse = CreateSampleWarehouse();
 
-        IReadOnlyList<Vehicle> bought = warehouse.BuyVehicles([1, 2], Now);
+        IReadOnlyList<Vehicle> bought = warehouse.BuyVehicles([1, 2], "user-a", Now);
 
         Assert.Equal(2, bought.Count);
         Assert.True(warehouse.Vehicles[0].IsSold);
         Assert.True(warehouse.Vehicles[1].IsSold);
         Assert.Equal(Now, warehouse.Vehicles[0].SoldAtUtc);
+        Assert.Equal("user-a", warehouse.Vehicles[0].BuyerId);
 
         IReadOnlyList<IDomainEvent> events = warehouse.DequeueDomainEvents();
         Assert.Equal(2, events.Count);
         VehiclePurchasedDomainEvent first = Assert.IsType<VehiclePurchasedDomainEvent>(events[0]);
         Assert.Equal("wh-1", first.WarehouseId);
         Assert.Equal(1, first.VehicleId);
+        Assert.Equal("user-a", first.BuyerId);
         Assert.Empty(warehouse.DequeueDomainEvents());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void BuyVehicles_requires_a_buyer(string buyerId)
+    {
+        Warehouse warehouse = CreateSampleWarehouse();
+
+        Assert.Throws<DomainValidationException>(() => warehouse.BuyVehicles([1], buyerId, Now));
+        Assert.False(warehouse.Vehicles[0].IsSold);
     }
 
     [Fact]
@@ -33,7 +46,7 @@ public sealed class WarehouseAggregateTests
     {
         Warehouse warehouse = CreateSampleWarehouse();
 
-        Assert.Throws<VehicleNotLicensedException>(() => warehouse.BuyVehicles([1, 3], Now));
+        Assert.Throws<VehicleNotLicensedException>(() => warehouse.BuyVehicles([1, 3], "user-a", Now));
 
         // Vehicle 1 must remain unsold because vehicle 3 failed validation.
         Assert.False(warehouse.Vehicles[0].IsSold);
@@ -44,11 +57,11 @@ public sealed class WarehouseAggregateTests
     public void BuyVehicles_rejects_already_sold_and_missing_vehicles()
     {
         Warehouse warehouse = CreateSampleWarehouse();
-        warehouse.BuyVehicles([1], Now);
+        warehouse.BuyVehicles([1], "user-a", Now);
         warehouse.DequeueDomainEvents();
 
-        Assert.Throws<VehicleAlreadySoldException>(() => warehouse.BuyVehicles([1], Now));
-        Assert.Throws<VehicleNotFoundException>(() => warehouse.BuyVehicles([999], Now));
+        Assert.Throws<VehicleAlreadySoldException>(() => warehouse.BuyVehicles([1], "user-a", Now));
+        Assert.Throws<VehicleNotFoundException>(() => warehouse.BuyVehicles([999], "user-a", Now));
     }
 
     [Theory]
