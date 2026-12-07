@@ -11,7 +11,6 @@ public interface IWarehouseRepository
 
     Task<Warehouse?> GetByIdAsync(
         string id,
-        string partitionKey,
         CancellationToken cancellationToken = default);
 
     Task<Warehouse> ReplaceAsync(
@@ -22,4 +21,6 @@ public interface IWarehouseRepository
     Task UpsertAsync(
         Warehouse warehouse,
         CancellationToken cancellationToken = default);
+
+    Task<bool> IsEmptyAsync(CancellationToken cancellationToken = default);
 }

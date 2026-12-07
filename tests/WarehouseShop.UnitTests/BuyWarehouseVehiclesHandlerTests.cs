@@ -27,7 +27,7 @@ public sealed class BuyWarehouseVehiclesHandlerTests
 
         await Assert.ThrowsAsync<ConcurrencyConflictException>(() =>
             handler.HandleAsync(
-                new BuyWarehouseVehiclesCommand("wh-1", "Krakow-North", "\"etag-stale\"", [101]),
+                new BuyWarehouseVehiclesCommand("wh-1", "\"etag-stale\"", [101]),
                 TestContext.Current.CancellationToken));
 
         Assert.Empty(dispatcher.DispatchedEvents);
@@ -50,7 +50,7 @@ public sealed class BuyWarehouseVehiclesHandlerTests
         var handler = new BuyWarehouseVehiclesHandler(repository, dispatcher, new FakeTimeProvider(now));
 
         PurchaseReceiptDto receipt = await handler.HandleAsync(
-            new BuyWarehouseVehiclesCommand("wh-1", "Krakow-North", "\"etag-1\"", [101]),
+            new BuyWarehouseVehiclesCommand("wh-1", "\"etag-1\"", [101]),
             TestContext.Current.CancellationToken);
 
         Assert.Equal("\"etag-2\"", receipt.NewETag);
@@ -74,7 +74,7 @@ public sealed class BuyWarehouseVehiclesHandlerTests
         public Task<ContinuationPage<Warehouse>> GetPageAsync(int pageSize, string? continuationToken, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<Warehouse?> GetByIdAsync(string id, string partitionKey, CancellationToken cancellationToken = default)
+        public Task<Warehouse?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
             => Task.FromResult<Warehouse?>(warehouse);
 
         public Task<Warehouse> ReplaceAsync(Warehouse updated, string expectedETag, CancellationToken cancellationToken = default)
@@ -82,6 +82,9 @@ public sealed class BuyWarehouseVehiclesHandlerTests
 
         public Task UpsertAsync(Warehouse updated, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
+
+        public Task<bool> IsEmptyAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
     }
 
     private sealed class SucceedingReplaceRepository(Warehouse warehouse) : IWarehouseRepository
@@ -89,7 +92,7 @@ public sealed class BuyWarehouseVehiclesHandlerTests
         public Task<ContinuationPage<Warehouse>> GetPageAsync(int pageSize, string? continuationToken, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<Warehouse?> GetByIdAsync(string id, string partitionKey, CancellationToken cancellationToken = default)
+        public Task<Warehouse?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
             => Task.FromResult<Warehouse?>(warehouse);
 
         public Task<Warehouse> ReplaceAsync(Warehouse updated, string expectedETag, CancellationToken cancellationToken = default)
@@ -106,5 +109,8 @@ public sealed class BuyWarehouseVehiclesHandlerTests
 
         public Task UpsertAsync(Warehouse updated, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
+
+        public Task<bool> IsEmptyAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
     }
 }

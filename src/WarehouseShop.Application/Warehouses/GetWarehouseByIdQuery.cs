@@ -4,7 +4,7 @@ using WarehouseShop.Domain.Exceptions;
 
 namespace WarehouseShop.Application.Warehouses;
 
-public sealed record GetWarehouseByIdQuery(string WarehouseId, string WarehouseName);
+public sealed record GetWarehouseByIdQuery(string WarehouseId);
 
 public sealed class GetWarehouseByIdHandler(IWarehouseRepository repository)
     : IQueryHandler<GetWarehouseByIdQuery, WarehouseDetailDto>
@@ -22,19 +22,14 @@ public sealed class GetWarehouseByIdHandler(IWarehouseRepository repository)
             throw new DomainValidationException("WarehouseId is required.");
         }
 
-        if (string.IsNullOrWhiteSpace(query.WarehouseName))
-        {
-            throw new DomainValidationException("WarehouseName (partition key) is required.");
-        }
-
         Warehouse? warehouse = await _repository
-            .GetByIdAsync(query.WarehouseId.Trim(), query.WarehouseName.Trim(), cancellationToken)
+            .GetByIdAsync(query.WarehouseId.Trim(), cancellationToken)
             .ConfigureAwait(false);
 
         if (warehouse is null)
         {
             throw new WarehouseNotFoundException(
-                $"Warehouse '{query.WarehouseId}' in partition '{query.WarehouseName}' was not found.");
+                $"Warehouse '{query.WarehouseId}' was not found.");
         }
 
         return WarehouseMapper.ToDetail(warehouse);

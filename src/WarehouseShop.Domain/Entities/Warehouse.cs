@@ -23,7 +23,7 @@ public sealed class Warehouse
 
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new DomainValidationException("Warehouse name (partition key) is required.");
+            throw new DomainValidationException("Warehouse name is required.");
         }
 
         if (string.IsNullOrWhiteSpace(vehicleSectionLocation))

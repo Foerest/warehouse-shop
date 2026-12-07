@@ -7,7 +7,6 @@ namespace WarehouseShop.Application.Warehouses;
 
 public sealed record BuyWarehouseVehiclesCommand(
     string WarehouseId,
-    string WarehouseName,
     string ExpectedETag,
     IReadOnlyCollection<int> VehicleIds);
 
@@ -32,11 +31,6 @@ public sealed class BuyWarehouseVehiclesHandler(
             throw new DomainValidationException("WarehouseId is required.");
         }
 
-        if (string.IsNullOrWhiteSpace(command.WarehouseName))
-        {
-            throw new DomainValidationException("WarehouseName (partition key) is required.");
-        }
-
         if (string.IsNullOrWhiteSpace(command.ExpectedETag))
         {
             throw new DomainValidationException("ExpectedETag (or If-Match header) is required for optimistic concurrency.");
@@ -48,16 +42,15 @@ public sealed class BuyWarehouseVehiclesHandler(
         }
 
         string id = command.WarehouseId.Trim();
-        string partitionKey = command.WarehouseName.Trim();
 
         Warehouse? warehouse = await _repository
-            .GetByIdAsync(id, partitionKey, cancellationToken)
+            .GetByIdAsync(id, cancellationToken)
             .ConfigureAwait(false);
 
         if (warehouse is null)
         {
             throw new WarehouseNotFoundException(
-                $"Warehouse '{id}' in partition '{partitionKey}' was not found.");
+                $"Warehouse '{id}' was not found.");
         }
 
         IReadOnlyList<Vehicle> purchased = warehouse.BuyVehicles(command.VehicleIds, _timeProvider.GetUtcNow());

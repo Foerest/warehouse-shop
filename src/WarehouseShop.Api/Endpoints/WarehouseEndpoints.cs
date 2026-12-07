@@ -27,13 +27,12 @@ public static class WarehouseEndpoints
 
         group.MapGet("/{id}", async (
                 string id,
-                [FromQuery] string? warehouseName,
                 HttpContext httpContext,
                 IQueryHandler<GetWarehouseByIdQuery, WarehouseDetailDto> handler,
                 CancellationToken cancellationToken) =>
             {
                 WarehouseDetailDto detail = await handler
-                    .HandleAsync(new GetWarehouseByIdQuery(id, warehouseName ?? string.Empty), cancellationToken)
+                    .HandleAsync(new GetWarehouseByIdQuery(id), cancellationToken)
                     .ConfigureAwait(false);
 
                 if (!string.IsNullOrWhiteSpace(detail.ETag))
@@ -63,7 +62,6 @@ public static class WarehouseEndpoints
                     .HandleAsync(
                         new BuyWarehouseVehiclesCommand(
                             WarehouseId: id,
-                            WarehouseName: request.WarehouseName,
                             ExpectedETag: expectedETag,
                             VehicleIds: request.VehicleIds),
                         cancellationToken)
@@ -86,6 +84,5 @@ public static class WarehouseEndpoints
 }
 
 public sealed record BuyWarehouseVehiclesRequest(
-    string WarehouseName,
     IReadOnlyCollection<int> VehicleIds,
     string? ExpectedETag = null);

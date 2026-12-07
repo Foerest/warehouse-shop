@@ -35,7 +35,7 @@ public sealed class InMemoryWarehouseRepositoryTests
     public async Task ReplaceAsync_updates_etag_and_rejects_stale_etag()
     {
         var repository = new InMemoryWarehouseRepository(SampleWarehouseSeed.CreateDefault());
-        Warehouse loaded = (await repository.GetByIdAsync("wh-krk-01", "Krakow-North", TestContext.Current.CancellationToken))!;
+        Warehouse loaded = (await repository.GetByIdAsync("wh-krk-01", TestContext.Current.CancellationToken))!;
 
         loaded.BuyVehicles([101], new DateTimeOffset(2026, 3, 2, 12, 0, 0, TimeSpan.Zero));
         Warehouse updated = await repository.ReplaceAsync(loaded, loaded.ETag, TestContext.Current.CancellationToken);

@@ -7,7 +7,7 @@ namespace WarehouseShop.UnitTests;
 public sealed class CosmosSystemTextJsonSerializerTests
 {
     [Fact]
-    public void Serializer_round_trips_WarehouseDocument_with_cosmos_id_and_partitionKey()
+    public void Serializer_round_trips_WarehouseDocument_with_cosmos_id_and_name()
     {
         var serializer = new CosmosSystemTextJsonSerializer();
         var warehouse = new Warehouse(
@@ -27,13 +27,13 @@ public sealed class CosmosSystemTextJsonSerializerTests
 
         using JsonDocument rawJson = JsonDocument.Parse(copy.ToArray());
         Assert.Equal("wh-krk-01", rawJson.RootElement.GetProperty("id").GetString());
-        Assert.Equal("Krakow-North", rawJson.RootElement.GetProperty("partitionKey").GetString());
+        Assert.Equal("Krakow-North", rawJson.RootElement.GetProperty("name").GetString());
         Assert.Equal("\"etag-99\"", rawJson.RootElement.GetProperty("_etag").GetString());
 
         copy.Position = 0;
         WarehouseDocument roundTripped = serializer.FromStream<WarehouseDocument>(copy);
         Assert.Equal("wh-krk-01", roundTripped.Id);
-        Assert.Equal("Krakow-North", roundTripped.PartitionKey);
+        Assert.Equal("Krakow-North", roundTripped.Name);
         Assert.Single(roundTripped.Vehicles);
     }
 }

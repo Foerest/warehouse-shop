@@ -29,8 +29,17 @@ public sealed class CosmosDbOptions
     [Required]
     public string ContainerName { get; init; } = "Warehouses";
 
-    [Required]
-    public string PartitionKeyPath { get; init; } = "/partitionKey";
+    /// <summary>
+    /// <c>Direct</c> (default, best latency in Azure) or <c>Gateway</c>. The Cosmos DB emulator only
+    /// supports <c>Gateway</c>.
+    /// </summary>
+    public string ConnectionMode { get; init; } = "Direct";
+
+    /// <summary>
+    /// Talk only to <see cref="EndpointUri"/> instead of the regional endpoints the account advertises.
+    /// Needed for the emulator in Docker, which advertises an address unreachable from other containers.
+    /// </summary>
+    public bool LimitToEndpoint { get; init; }
 }
 
 internal sealed class ValidateCosmosDbOptions(IOptions<StorageOptions> storageOptions) : IValidateOptions<CosmosDbOptions>
@@ -65,9 +74,9 @@ internal sealed class ValidateCosmosDbOptions(IOptions<StorageOptions> storageOp
             errors.Add("CosmosDb:ContainerName is required.");
         }
 
-        if (!string.Equals(options.PartitionKeyPath, "/partitionKey", StringComparison.Ordinal))
+        if (!Enum.TryParse<Microsoft.Azure.Cosmos.ConnectionMode>(options.ConnectionMode, ignoreCase: true, out _))
         {
-            errors.Add("CosmosDb:PartitionKeyPath must be '/partitionKey'.");
+            errors.Add("CosmosDb:ConnectionMode must be 'Direct' or 'Gateway'.");
         }
 
         return errors.Count == 0

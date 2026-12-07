@@ -50,7 +50,7 @@ public sealed class WarehouseApiEndToEndTests
         using HttpClient client = factory.CreateClient();
 
         using HttpResponseMessage response = await client.GetAsync(
-            "/api/v1/warehouses/wh-krk-01?warehouseName=Krakow-North",
+            "/api/v1/warehouses/wh-krk-01",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -69,13 +69,13 @@ public sealed class WarehouseApiEndToEndTests
         using HttpClient client = factory.CreateClient();
 
         using HttpResponseMessage getResp = await client.GetAsync(
-            "/api/v1/warehouses/wh-krk-01?warehouseName=Krakow-North",
+            "/api/v1/warehouses/wh-krk-01",
             TestContext.Current.CancellationToken);
         string eTag = getResp.Headers.ETag!.Tag;
 
         using var postRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/warehouses/wh-krk-01/purchases");
         postRequest.Headers.TryAddWithoutValidation("If-Match", eTag);
-        postRequest.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest("Krakow-North", [101]));
+        postRequest.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest([101]));
 
         using HttpResponseMessage postResp = await client.SendAsync(postRequest, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, postResp.StatusCode);
@@ -95,21 +95,21 @@ public sealed class WarehouseApiEndToEndTests
         using HttpClient client = factory.CreateClient();
 
         using HttpResponseMessage getResp = await client.GetAsync(
-            "/api/v1/warehouses/wh-krk-01?warehouseName=Krakow-North",
+            "/api/v1/warehouses/wh-krk-01",
             TestContext.Current.CancellationToken);
         string initialETag = getResp.Headers.ETag!.Tag;
 
         // First purchase advances the ETag.
         using var firstReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/warehouses/wh-krk-01/purchases");
         firstReq.Headers.TryAddWithoutValidation("If-Match", initialETag);
-        firstReq.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest("Krakow-North", [101]));
+        firstReq.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest([101]));
         using HttpResponseMessage firstResp = await client.SendAsync(firstReq, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, firstResp.StatusCode);
 
         // Concurrent caller uses the stale ETag.
         using var staleReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/warehouses/wh-krk-01/purchases");
         staleReq.Headers.TryAddWithoutValidation("If-Match", initialETag);
-        staleReq.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest("Krakow-North", [102]));
+        staleReq.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest([102]));
         using HttpResponseMessage staleResp = await client.SendAsync(staleReq, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, staleResp.StatusCode);
@@ -125,13 +125,13 @@ public sealed class WarehouseApiEndToEndTests
         using HttpClient client = factory.CreateClient();
 
         using HttpResponseMessage getResp = await client.GetAsync(
-            "/api/v1/warehouses/wh-krk-01?warehouseName=Krakow-North",
+            "/api/v1/warehouses/wh-krk-01",
             TestContext.Current.CancellationToken);
         string eTag = getResp.Headers.ETag!.Tag;
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/warehouses/wh-krk-01/purchases");
         req.Headers.TryAddWithoutValidation("If-Match", eTag);
-        req.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest("Krakow-North", [103]));
+        req.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest([103]));
 
         using HttpResponseMessage resp = await client.SendAsync(req, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, resp.StatusCode);
@@ -147,20 +147,20 @@ public sealed class WarehouseApiEndToEndTests
         using HttpClient client = factory.CreateClient();
 
         using HttpResponseMessage getResp = await client.GetAsync(
-            "/api/v1/warehouses/wh-krk-01?warehouseName=Krakow-North",
+            "/api/v1/warehouses/wh-krk-01",
             TestContext.Current.CancellationToken);
         string eTag1 = getResp.Headers.ETag!.Tag;
 
         using var req1 = new HttpRequestMessage(HttpMethod.Post, "/api/v1/warehouses/wh-krk-01/purchases");
         req1.Headers.TryAddWithoutValidation("If-Match", eTag1);
-        req1.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest("Krakow-North", [101]));
+        req1.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest([101]));
         using HttpResponseMessage resp1 = await client.SendAsync(req1, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, resp1.StatusCode);
         string eTag2 = resp1.Headers.ETag!.Tag;
 
         using var req2 = new HttpRequestMessage(HttpMethod.Post, "/api/v1/warehouses/wh-krk-01/purchases");
         req2.Headers.TryAddWithoutValidation("If-Match", eTag2);
-        req2.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest("Krakow-North", [101]));
+        req2.Content = JsonContent.Create(new BuyWarehouseVehiclesRequest([101]));
         using HttpResponseMessage resp2 = await client.SendAsync(req2, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, resp2.StatusCode);

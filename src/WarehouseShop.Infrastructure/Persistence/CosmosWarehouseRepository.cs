@@ -13,6 +13,13 @@ public sealed class CosmosWarehouseRepository(
     IOptions<CosmosDbOptions> options)
     : IWarehouseRepository
 {
+    /// <summary>
+    /// Each warehouse is its own logical partition. A warehouse is one small aggregate that is always read
+    /// and written by id, so point reads and replaces need nothing but the id, and clients never have to know
+    /// a storage detail (the 2021 code partitioned on <c>/name</c> but read with the id, so lookups missed).
+    /// </summary>
+    public const string PartitionKeyPath = "/id";
+
     private readonly Container _container =
         (cosmosClient ?? throw new ArgumentNullException(nameof(cosmosClient)))
         .GetContainer(
@@ -24,7 +31,9 @@ public sealed class CosmosWarehouseRepository(
         string? continuationToken,
         CancellationToken cancellationToken = default)
     {
-        var queryDefinition = new QueryDefinition("SELECT * FROM c ORDER BY c.id");
+        // No ORDER BY: with one partition per warehouse it would be a cross-partition sort on every page
+        // (extra RU), and continuation tokens already give a stable order across pages.
+        var queryDefinition = new QueryDefinition("SELECT * FROM c");
         var requestOptions = new QueryRequestOptions { MaxItemCount = pageSize };
 
         using FeedIterator<WarehouseDocument> iterator = _container.GetItemQueryIterator<WarehouseDocument>(
@@ -37,7 +46,16 @@ public sealed class CosmosWarehouseRepository(
             return new ContinuationPage<Warehouse>([], null, false);
         }
 
-        FeedResponse<WarehouseDocument> response = await iterator.ReadNextAsync(cancellationToken).ConfigureAwait(false);
+        FeedResponse<WarehouseDocument> response;
+        try
+        {
+            response = await iterator.ReadNextAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (CosmosException ex) when (ex.StatusCode == HttpStatusCode.BadRequest && continuationToken is not null)
+        {
+            throw new DomainValidationException("Invalid continuationToken.", ex);
+        }
+
         var warehouses = new List<Warehouse>(response.Count);
         foreach (WarehouseDocument doc in response)
         {
@@ -45,19 +63,18 @@ public sealed class CosmosWarehouseRepository(
         }
 
         string? nextToken = response.ContinuationToken;
-        bool hasMore = !string.IsNullOrEmpty(nextToken) && iterator.HasMoreResults;
-        return new ContinuationPage<Warehouse>(warehouses, nextToken, hasMore);
+        bool hasMore = !string.IsNullOrEmpty(nextToken);
+        return new ContinuationPage<Warehouse>(warehouses, hasMore ? nextToken : null, hasMore);
     }
 
     public async Task<Warehouse?> GetByIdAsync(
         string id,
-        string partitionKey,
         CancellationToken cancellationToken = default)
     {
         try
         {
             ItemResponse<WarehouseDocument> response = await _container
-                .ReadItemAsync<WarehouseDocument>(id, new PartitionKey(partitionKey), cancellationToken: cancellationToken)
+                .ReadItemAsync<WarehouseDocument>(id, new PartitionKey(id), cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
             return response.Resource.ToDomain();
         }
@@ -83,7 +100,7 @@ public sealed class CosmosWarehouseRepository(
                 .ReplaceItemAsync(
                     document,
                     document.Id,
-                    new PartitionKey(document.PartitionKey),
+                    new PartitionKey(document.Id),
                     requestOptions,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -97,9 +114,7 @@ public sealed class CosmosWarehouseRepository(
         }
         catch (CosmosException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
-            throw new WarehouseNotFoundException(
-                $"Warehouse '{warehouse.Id}' in partition '{warehouse.Name}' was not found.",
-                ex);
+            throw new WarehouseNotFoundException($"Warehouse '{warehouse.Id}' was not found.", ex);
         }
     }
 
@@ -111,7 +126,25 @@ public sealed class CosmosWarehouseRepository(
 
         WarehouseDocument document = WarehouseDocument.FromDomain(warehouse);
         await _container
-            .UpsertItemAsync(document, new PartitionKey(document.PartitionKey), cancellationToken: cancellationToken)
+            .UpsertItemAsync(document, new PartitionKey(document.Id), cancellationToken: cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    public async Task<bool> IsEmptyAsync(CancellationToken cancellationToken = default)
+    {
+        using FeedIterator<string> iterator = _container.GetItemQueryIterator<string>(
+            new QueryDefinition("SELECT VALUE c.id FROM c"),
+            requestOptions: new QueryRequestOptions { MaxItemCount = 1 });
+
+        while (iterator.HasMoreResults)
+        {
+            FeedResponse<string> page = await iterator.ReadNextAsync(cancellationToken).ConfigureAwait(false);
+            if (page.Count > 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

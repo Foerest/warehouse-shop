@@ -8,8 +8,8 @@ public sealed class WarehouseDocument
     [JsonPropertyName("id")]
     public required string Id { get; init; }
 
-    [JsonPropertyName("partitionKey")]
-    public required string PartitionKey { get; init; }
+    [JsonPropertyName("name")]
+    public required string Name { get; init; }
 
     [JsonPropertyName("_etag")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -49,7 +49,7 @@ public sealed class WarehouseDocument
         return new WarehouseDocument
         {
             Id = warehouse.Id,
-            PartitionKey = warehouse.Name,
+            Name = warehouse.Name,
             ETag = resolvedETag,
             Location = new GeoLocationDocument
             {
@@ -80,7 +80,7 @@ public sealed class WarehouseDocument
 
         return new Warehouse(
             id: Id,
-            name: PartitionKey,
+            name: Name,
             location: new GeoLocation(Location.Latitude, Location.Longitude),
             vehicleSectionLocation: VehicleSectionLocation,
             vehicles: vehicles,

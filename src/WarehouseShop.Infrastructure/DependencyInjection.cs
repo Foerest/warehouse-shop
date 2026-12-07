@@ -46,12 +46,15 @@ public static class DependencyInjection
                 var clientOptions = new CosmosClientOptions
                 {
                     Serializer = new CosmosSystemTextJsonSerializer(),
+                    ConnectionMode = Enum.Parse<ConnectionMode>(cosmosOptions.ConnectionMode, ignoreCase: true),
+                    LimitToEndpoint = cosmosOptions.LimitToEndpoint,
                 };
                 return new CosmosClient(cosmosOptions.EndpointUri.ToString(), cosmosOptions.AccountKey, clientOptions);
             });
 
+            services.AddSingleton<CosmosWarehouseRepository>();
+            services.AddSingleton<IWarehouseRepository>(sp => sp.GetRequiredService<CosmosWarehouseRepository>());
             services.AddHostedService<CosmosSchemaInitializerHostedService>();
-            services.AddSingleton<IWarehouseRepository, CosmosWarehouseRepository>();
         }
         else
         {

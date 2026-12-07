@@ -23,6 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    # Real Cosmos DB API for CosmosEmulatorTests (the repository and the API wired to Cosmos).
+    services:
+      cosmos:
+        image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview
+        ports:
+          - 8081:8081
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -40,8 +47,23 @@ jobs:
       - name: Build
         run: dotnet build WarehouseShop.slnx --no-restore -c Release
 
+      - name: Wait for Cosmos DB emulator
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8081/ || true)
+            if [ "$code" != "000" ]; then echo "emulator up (HTTP $code)"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::Cosmos DB emulator did not start"; exit 1
+
       - name: Test
         run: dotnet test --solution WarehouseShop.slnx --no-build -c Release
+        env:
+          COSMOS_EMULATOR_ENDPOINT: http://localhost:8081
+          # The emulator's fixed, publicly documented key (not a secret).
+          COSMOS_EMULATOR_KEY: C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==
+          # Fail, never skip, if the emulator settings are missing.
+          COSMOS_TESTS_REQUIRED: "true"
 
       - name: Vulnerable packages
         run: |

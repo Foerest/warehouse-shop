@@ -18,9 +18,8 @@ public sealed class InMemoryWarehouseRepository : IWarehouseRepository
         {
             foreach (Warehouse warehouse in seedWarehouses)
             {
-                string key = ComposeKey(warehouse.Id, warehouse.Name);
-                string nextETag = NextETag();
-                _documents[key] = WarehouseDocument.FromDomain(warehouse, nextETag);
+                        string nextETag = NextETag();
+                _documents[warehouse.Id] = WarehouseDocument.FromDomain(warehouse, nextETag);
             }
         }
     }
@@ -61,15 +60,13 @@ public sealed class InMemoryWarehouseRepository : IWarehouseRepository
 
     public Task<Warehouse?> GetByIdAsync(
         string id,
-        string partitionKey,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        string key = ComposeKey(id, partitionKey);
         lock (_gate)
         {
-            return Task.FromResult(_documents.TryGetValue(key, out WarehouseDocument? doc) ? doc.ToDomain() : null);
+            return Task.FromResult(_documents.TryGetValue(id, out WarehouseDocument? doc) ? doc.ToDomain() : null);
         }
     }
 
@@ -81,13 +78,12 @@ public sealed class InMemoryWarehouseRepository : IWarehouseRepository
         ArgumentNullException.ThrowIfNull(warehouse);
         cancellationToken.ThrowIfCancellationRequested();
 
-        string key = ComposeKey(warehouse.Id, warehouse.Name);
         lock (_gate)
         {
-            if (!_documents.TryGetValue(key, out WarehouseDocument? existing))
+            if (!_documents.TryGetValue(warehouse.Id, out WarehouseDocument? existing))
             {
                 throw new WarehouseNotFoundException(
-                    $"Warehouse '{warehouse.Id}' in partition '{warehouse.Name}' was not found.");
+                    $"Warehouse '{warehouse.Id}' was not found.");
             }
 
             if (!string.Equals(existing.ETag, expectedETag, StringComparison.Ordinal))
@@ -97,7 +93,7 @@ public sealed class InMemoryWarehouseRepository : IWarehouseRepository
             }
 
             WarehouseDocument updated = WarehouseDocument.FromDomain(warehouse, NextETag());
-            _documents[key] = updated;
+            _documents[warehouse.Id] = updated;
             return Task.FromResult(updated.ToDomain());
         }
     }
@@ -109,19 +105,25 @@ public sealed class InMemoryWarehouseRepository : IWarehouseRepository
         ArgumentNullException.ThrowIfNull(warehouse);
         cancellationToken.ThrowIfCancellationRequested();
 
-        string key = ComposeKey(warehouse.Id, warehouse.Name);
         lock (_gate)
         {
-            _documents[key] = WarehouseDocument.FromDomain(warehouse, NextETag());
+            _documents[warehouse.Id] = WarehouseDocument.FromDomain(warehouse, NextETag());
         }
 
         return Task.CompletedTask;
     }
 
+    public Task<bool> IsEmptyAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            return Task.FromResult(_documents.Count == 0);
+        }
+    }
+
     private string NextETag()
         => string.Create(CultureInfo.InvariantCulture, $"\"etag-{Interlocked.Increment(ref _etagSequence)}\"");
-
-    private static string ComposeKey(string id, string partitionKey) => $"{partitionKey}::{id}";
 
     private static string EncodeOffset(int offset)
         => Convert.ToBase64String(Encoding.UTF8.GetBytes(offset.ToString(CultureInfo.InvariantCulture)));
