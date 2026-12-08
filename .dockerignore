@@ -5,3 +5,7 @@
 tests/
 docs/
 *.md
+**/node_modules
+**/dist
+**/.angular
+e2e/
