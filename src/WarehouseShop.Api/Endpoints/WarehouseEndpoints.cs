@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using WarehouseShop.Api.Auth;
 using WarehouseShop.Application.Common;
 using WarehouseShop.Application.Warehouses;
 
@@ -50,6 +52,7 @@ public static class WarehouseEndpoints
         group.MapPost("/{id}/purchases", async (
                 string id,
                 [FromBody] BuyWarehouseVehiclesRequest request,
+                ClaimsPrincipal user,
                 HttpContext httpContext,
                 ICommandHandler<BuyWarehouseVehiclesCommand, PurchaseReceiptDto> handler,
                 CancellationToken cancellationToken) =>
@@ -62,6 +65,7 @@ public static class WarehouseEndpoints
                     .HandleAsync(
                         new BuyWarehouseVehiclesCommand(
                             WarehouseId: id,
+                            BuyerId: user.GetSubject(),
                             ExpectedETag: expectedETag,
                             VehicleIds: request.VehicleIds),
                         cancellationToken)
@@ -75,11 +79,29 @@ public static class WarehouseEndpoints
                 return Results.Ok(receipt);
             })
             .WithName("BuyWarehouseVehicles")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
             .Produces<PurchaseReceiptDto>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        app.MapGet("/api/v1/purchases/me", async (
+                ClaimsPrincipal user,
+                IQueryHandler<GetMyPurchasesQuery, IReadOnlyList<MyPurchaseDto>> handler,
+                CancellationToken cancellationToken) =>
+            {
+                IReadOnlyList<MyPurchaseDto> purchases = await handler
+                    .HandleAsync(new GetMyPurchasesQuery(user.GetSubject()), cancellationToken)
+                    .ConfigureAwait(false);
+                return Results.Ok(purchases);
+            })
+            .WithTags("Purchases")
+            .WithName("GetMyPurchases")
+            .RequireAuthorization()
+            .Produces<IReadOnlyList<MyPurchaseDto>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
     }
 }
 

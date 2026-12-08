@@ -1,0 +1,20 @@
+<header class="topbar">
+  <a class="brand" routerLink="/">Warehouse Shop</a>
+  <nav>
+    <a routerLink="/warehouses" routerLinkActive="active">Warehouses</a>
+    @if (auth.isSignedIn()) {
+      <a routerLink="/purchases" routerLinkActive="active" data-testid="nav-purchases">My purchases</a>
+    }
+  </nav>
+  <div class="session">
+    @if (auth.user(); as user) {
+      <span data-testid="signed-in-as">{{ user.displayName ?? user.userName }}</span>
+      <button type="button" class="secondary" (click)="auth.logout()" data-testid="logout">Log out</button>
+    } @else {
+      <button type="button" (click)="auth.login(router.url)" data-testid="login">Log in</button>
+    }
+  </div>
+</header>
+<main>
+  <router-outlet />
+</main>

@@ -23,4 +23,11 @@ public interface IWarehouseRepository
         CancellationToken cancellationToken = default);
 
     Task<bool> IsEmptyAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>All vehicles bought by <paramref name="buyerId"/>, across warehouses.</summary>
+    Task<IReadOnlyList<BuyerPurchase>> GetPurchasesByBuyerAsync(
+        string buyerId,
+        CancellationToken cancellationToken = default);
 }
+
+public sealed record BuyerPurchase(string WarehouseId, string WarehouseName, Vehicle Vehicle);

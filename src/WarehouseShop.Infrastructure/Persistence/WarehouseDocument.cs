@@ -43,6 +43,7 @@ public sealed class WarehouseDocument
                 DateAddedUtc = v.DateAddedUtc,
                 IsSold = v.IsSold,
                 SoldAtUtc = v.SoldAtUtc,
+                BuyerId = v.BuyerId,
             });
         }
 
@@ -66,16 +67,7 @@ public sealed class WarehouseDocument
         var vehicles = new List<Vehicle>(Vehicles.Count);
         foreach (VehicleDocument v in Vehicles)
         {
-            vehicles.Add(new Vehicle(
-                id: v.Id,
-                make: v.Make,
-                model: v.Model,
-                year: v.Year,
-                price: v.Price,
-                licensed: v.Licensed,
-                dateAddedUtc: v.DateAddedUtc,
-                isSold: v.IsSold,
-                soldAtUtc: v.SoldAtUtc));
+            vehicles.Add(v.ToDomain());
         }
 
         return new Warehouse(
@@ -126,4 +118,33 @@ public sealed class VehicleDocument
     [JsonPropertyName("soldAtUtc")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTimeOffset? SoldAtUtc { get; init; }
+
+    [JsonPropertyName("buyerId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BuyerId { get; init; }
+
+    public Vehicle ToDomain() => new(
+        id: Id,
+        make: Make,
+        model: Model,
+        year: Year,
+        price: Price,
+        licensed: Licensed,
+        dateAddedUtc: DateAddedUtc,
+        isSold: IsSold,
+        soldAtUtc: SoldAtUtc,
+        buyerId: BuyerId);
+}
+
+/// <summary>One row of the "purchases by buyer" query (a warehouse joined with one of its vehicles).</summary>
+public sealed class BuyerPurchaseDocument
+{
+    [JsonPropertyName("warehouseId")]
+    public required string WarehouseId { get; init; }
+
+    [JsonPropertyName("warehouseName")]
+    public required string WarehouseName { get; init; }
+
+    [JsonPropertyName("vehicle")]
+    public required VehicleDocument Vehicle { get; init; }
 }

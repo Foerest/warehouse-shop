@@ -27,7 +27,7 @@ public sealed class BuyWarehouseVehiclesHandlerTests
 
         await Assert.ThrowsAsync<ConcurrencyConflictException>(() =>
             handler.HandleAsync(
-                new BuyWarehouseVehiclesCommand("wh-1", "\"etag-stale\"", [101]),
+                new BuyWarehouseVehiclesCommand("wh-1", "user-a", "\"etag-stale\"", [101]),
                 TestContext.Current.CancellationToken));
 
         Assert.Empty(dispatcher.DispatchedEvents);
@@ -50,7 +50,7 @@ public sealed class BuyWarehouseVehiclesHandlerTests
         var handler = new BuyWarehouseVehiclesHandler(repository, dispatcher, new FakeTimeProvider(now));
 
         PurchaseReceiptDto receipt = await handler.HandleAsync(
-            new BuyWarehouseVehiclesCommand("wh-1", "\"etag-1\"", [101]),
+            new BuyWarehouseVehiclesCommand("wh-1", "user-a", "\"etag-1\"", [101]),
             TestContext.Current.CancellationToken);
 
         Assert.Equal("\"etag-2\"", receipt.NewETag);
@@ -85,6 +85,9 @@ public sealed class BuyWarehouseVehiclesHandlerTests
 
         public Task<bool> IsEmptyAsync(CancellationToken cancellationToken = default)
             => Task.FromResult(false);
+
+        public Task<IReadOnlyList<BuyerPurchase>> GetPurchasesByBuyerAsync(string buyerId, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
     }
 
     private sealed class SucceedingReplaceRepository(Warehouse warehouse) : IWarehouseRepository
@@ -112,5 +115,8 @@ public sealed class BuyWarehouseVehiclesHandlerTests
 
         public Task<bool> IsEmptyAsync(CancellationToken cancellationToken = default)
             => Task.FromResult(false);
+
+        public Task<IReadOnlyList<BuyerPurchase>> GetPurchasesByBuyerAsync(string buyerId, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
     }
 }

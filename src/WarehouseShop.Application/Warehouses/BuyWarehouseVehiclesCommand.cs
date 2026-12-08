@@ -7,6 +7,7 @@ namespace WarehouseShop.Application.Warehouses;
 
 public sealed record BuyWarehouseVehiclesCommand(
     string WarehouseId,
+    string BuyerId,
     string ExpectedETag,
     IReadOnlyCollection<int> VehicleIds);
 
@@ -31,6 +32,11 @@ public sealed class BuyWarehouseVehiclesHandler(
             throw new DomainValidationException("WarehouseId is required.");
         }
 
+        if (string.IsNullOrWhiteSpace(command.BuyerId))
+        {
+            throw new DomainValidationException("BuyerId is required.");
+        }
+
         if (string.IsNullOrWhiteSpace(command.ExpectedETag))
         {
             throw new DomainValidationException("ExpectedETag (or If-Match header) is required for optimistic concurrency.");
@@ -53,7 +59,7 @@ public sealed class BuyWarehouseVehiclesHandler(
                 $"Warehouse '{id}' was not found.");
         }
 
-        IReadOnlyList<Vehicle> purchased = warehouse.BuyVehicles(command.VehicleIds, _timeProvider.GetUtcNow());
+        IReadOnlyList<Vehicle> purchased = warehouse.BuyVehicles(command.VehicleIds, command.BuyerId, _timeProvider.GetUtcNow());
 
         // Persist with optimistic concurrency BEFORE publishing domain events.
         Warehouse saved = await _repository

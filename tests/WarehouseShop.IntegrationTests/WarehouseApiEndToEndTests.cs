@@ -17,7 +17,7 @@ public sealed class WarehouseApiEndToEndTests
     public async Task GetWarehouses_paginates_across_multiple_pages_using_continuation_token()
     {
         await using var factory = new WarehouseApiFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClientAs("alice");
 
         ContinuationPage<WarehouseSummaryDto>? page1 = await client
             .GetFromJsonAsync<ContinuationPage<WarehouseSummaryDto>>("/api/v1/warehouses?pageSize=2", TestContext.Current.CancellationToken);
@@ -47,7 +47,7 @@ public sealed class WarehouseApiEndToEndTests
     public async Task GetWarehouseById_returns_warehouse_and_sets_ETag_header()
     {
         await using var factory = new WarehouseApiFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClientAs("alice");
 
         using HttpResponseMessage response = await client.GetAsync(
             "/api/v1/warehouses/wh-krk-01",
@@ -66,7 +66,7 @@ public sealed class WarehouseApiEndToEndTests
     public async Task BuyVehicles_succeeds_with_matching_IfMatch_ETag_and_dispatches_domain_event()
     {
         await using var factory = new WarehouseApiFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClientAs("alice");
 
         using HttpResponseMessage getResp = await client.GetAsync(
             "/api/v1/warehouses/wh-krk-01",
@@ -86,13 +86,14 @@ public sealed class WarehouseApiEndToEndTests
         Assert.Equal(29500m, receipt.TotalPrice);
         Assert.Single(factory.EventSpy.Events);
         Assert.Equal(101, factory.EventSpy.Events[0].VehicleId);
+        Assert.Equal("alice", factory.EventSpy.Events[0].BuyerId);
     }
 
     [Fact]
     public async Task BuyVehicles_with_stale_IfMatch_ETag_returns_409_Conflict_ProblemDetails()
     {
         await using var factory = new WarehouseApiFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClientAs("alice");
 
         using HttpResponseMessage getResp = await client.GetAsync(
             "/api/v1/warehouses/wh-krk-01",
@@ -122,7 +123,7 @@ public sealed class WarehouseApiEndToEndTests
     public async Task BuyVehicles_with_unlicensed_vehicle_returns_422_UnprocessableEntity_ProblemDetails()
     {
         await using var factory = new WarehouseApiFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClientAs("alice");
 
         using HttpResponseMessage getResp = await client.GetAsync(
             "/api/v1/warehouses/wh-krk-01",
@@ -144,7 +145,7 @@ public sealed class WarehouseApiEndToEndTests
     public async Task BuyVehicles_already_sold_vehicle_returns_409_Conflict_ProblemDetails()
     {
         await using var factory = new WarehouseApiFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClientAs("alice");
 
         using HttpResponseMessage getResp = await client.GetAsync(
             "/api/v1/warehouses/wh-krk-01",
@@ -173,7 +174,7 @@ public sealed class WarehouseApiEndToEndTests
     public async Task OpenApi_and_healthz_endpoints_return_200_OK()
     {
         await using var factory = new WarehouseApiFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClientAs("alice");
 
         using HttpResponseMessage health = await client.GetAsync("/healthz", TestContext.Current.CancellationToken);
         using HttpResponseMessage openapi = await client.GetAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
@@ -190,6 +191,7 @@ public sealed class WarehouseApiEndToEndTests
         {
             builder.UseSetting("Storage:Provider", "InMemory");
             builder.UseSetting("Storage:SeedSampleData", "true");
+            builder.UseTestTokens();
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IDomainEventSubscriber<VehiclePurchasedDomainEvent>>(EventSpy);

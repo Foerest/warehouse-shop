@@ -13,7 +13,8 @@ public sealed class Vehicle
         bool licensed,
         DateTimeOffset dateAddedUtc,
         bool isSold = false,
-        DateTimeOffset? soldAtUtc = null)
+        DateTimeOffset? soldAtUtc = null,
+        string? buyerId = null)
     {
         if (id <= 0)
         {
@@ -49,6 +50,7 @@ public sealed class Vehicle
         DateAddedUtc = dateAddedUtc;
         IsSold = isSold;
         SoldAtUtc = soldAtUtc;
+        BuyerId = buyerId;
     }
 
     public int Id { get; }
@@ -69,6 +71,9 @@ public sealed class Vehicle
 
     public DateTimeOffset? SoldAtUtc { get; private set; }
 
+    /// <summary>Subject (`sub` claim) of the user who bought the vehicle; null while unsold.</summary>
+    public string? BuyerId { get; private set; }
+
     internal void EnsureCanBePurchased()
     {
         if (!Licensed)
@@ -82,10 +87,11 @@ public sealed class Vehicle
         }
     }
 
-    internal void MarkSold(DateTimeOffset purchasedAtUtc)
+    internal void MarkSold(string buyerId, DateTimeOffset purchasedAtUtc)
     {
         EnsureCanBePurchased();
         IsSold = true;
         SoldAtUtc = purchasedAtUtc;
+        BuyerId = buyerId;
     }
 }

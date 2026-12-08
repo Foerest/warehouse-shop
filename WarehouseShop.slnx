@@ -4,9 +4,11 @@
     <Project Path="src/WarehouseShop.Application/WarehouseShop.Application.csproj" />
     <Project Path="src/WarehouseShop.Infrastructure/WarehouseShop.Infrastructure.csproj" />
     <Project Path="src/WarehouseShop.Api/WarehouseShop.Api.csproj" />
+    <Project Path="src/WarehouseShop.Bff/WarehouseShop.Bff.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WarehouseShop.UnitTests/WarehouseShop.UnitTests.csproj" />
     <Project Path="tests/WarehouseShop.IntegrationTests/WarehouseShop.IntegrationTests.csproj" />
+    <Project Path="tests/WarehouseShop.Bff.Tests/WarehouseShop.Bff.Tests.csproj" />
   </Folder>
 </Solution>

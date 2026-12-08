@@ -113,6 +113,23 @@ public sealed class InMemoryWarehouseRepository : IWarehouseRepository
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<BuyerPurchase>> GetPurchasesByBuyerAsync(
+        string buyerId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            IReadOnlyList<BuyerPurchase> purchases =
+            [
+                .. _documents.Values.SelectMany(d => d.Vehicles
+                    .Where(v => string.Equals(v.BuyerId, buyerId, StringComparison.Ordinal))
+                    .Select(v => new BuyerPurchase(d.Id, d.Name, v.ToDomain()))),
+            ];
+            return Task.FromResult(purchases);
+        }
+    }
+
     public Task<bool> IsEmptyAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
