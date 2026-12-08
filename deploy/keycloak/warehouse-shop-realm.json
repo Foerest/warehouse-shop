@@ -25,11 +25,11 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "frontchannelLogout": false,
-      "redirectUris": ["http://app.localhost:5000/signin-oidc"],
+      "redirectUris": ["http://app.localhost:5080/signin-oidc"],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://app.localhost:5000/signout-callback-oidc"
+        "post.logout.redirect.uris": "http://app.localhost:5080/signout-callback-oidc"
       },
       "protocolMappers": [
         {
